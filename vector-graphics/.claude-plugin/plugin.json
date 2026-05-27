@@ -1,0 +1,8 @@
+{
+  "name": "vector-graphics",
+  "description": "Skills for generating vector graphics and diagrams as SVG files.",
+  "author": {
+    "name": "Erlend Oftedal",
+    "email": "eoftedal@gmail.com"
+  }
+}
