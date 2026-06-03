@@ -94,18 +94,31 @@ function generateLoopDiagram({
   }
 
   // ----- assemble SVG -----
+  // Drop shadows use native SVG <filter> primitives (not the CSS
+  // `filter: drop-shadow()` function), because WebKit/Safari does not
+  // reliably render the CSS filter function on SVG elements.
+  const shadowFilter = (id, dx, dy, stdDev) =>
+    `<filter id="${id}" x="-50%" y="-50%" width="200%" height="200%">` +
+      `<feGaussianBlur in="SourceAlpha" stdDeviation="${f(stdDev)}" result="b"/>` +
+      `<feOffset in="b" dx="${f(dx)}" dy="${f(dy)}" result="o"/>` +
+      `<feFlood flood-color="${escXml(shadowColor)}" result="c"/>` +
+      `<feComposite in="c" in2="o" operator="in" result="s"/>` +
+      `<feMerge><feMergeNode in="s"/><feMergeNode in="SourceGraphic"/></feMerge>` +
+    `</filter>`;
+
   let defs = '';
   for (let i = 0; i < n; i++) {
     defs += `<path id="${uid}-${i}" d="${textArcPath(i)}"/>`;
   }
+  defs += shadowFilter(`${uid}-circle-sh`, 4, 6, shadowBlur * 0.5);
 
   let arrows = '';
   for (let i = 0; i < n; i++) {
     const t = theta(2 * i + 1);
-    const sdx = f(shadowOffset * tx(t));
-    const sdy = f(shadowOffset * ty(t));
-    const shadow = `drop-shadow(${sdx}px ${sdy}px ${f(shadowBlur * 0.5)}px ${escXml(shadowColor)})`;
-    arrows += `<polygon points="${arrowPolygon(t, 0)}" fill="${escXml(color)}" style="filter:${shadow}"/>`;
+    const sdx = shadowOffset * tx(t);
+    const sdy = shadowOffset * ty(t);
+    defs += shadowFilter(`${uid}-arrow-sh-${i}`, sdx, sdy, shadowBlur * 0.25);
+    arrows += `<polygon points="${arrowPolygon(t, 0)}" fill="${escXml(color)}" filter="url(#${uid}-arrow-sh-${i})"/>`;
   }
 
   let texts = '';
@@ -119,7 +132,7 @@ function generateLoopDiagram({
 
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}">
   <defs>${defs}</defs>
-  <circle cx="${cx}" cy="${cy}" r="${r}" stroke="${escXml(color)}" stroke-width="${strokeWidth}" fill="none" style="filter:drop-shadow(4px 6px ${shadowBlur}px ${escXml(shadowColor)})"/>
+  <circle cx="${cx}" cy="${cy}" r="${r}" stroke="${escXml(color)}" stroke-width="${strokeWidth}" fill="none" filter="url(#${uid}-circle-sh)"/>
   ${arrows}
   ${texts}
   ${center}
